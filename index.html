@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+  <title>Planilla de Votación</title>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --violet:#b000ff;
+      --violet-2:#cf33ff;
+      --bg:#0a030f;
+      --fg:#fff;
+      --muted:#e9d7ff;
+      --panel: rgba(255,255,255,.06);
+      --panelBorder: rgba(176,0,255,.35);
+      --tileEmpty:#1a0c26;
+      --tileBorder:#3a0c66;
+      --gold:#ffcf33;
+      --shadow: 0 14px 40px rgba(0,0,0,.55);
+    }
+    /* Light theme */
+    [data-theme="light"]{
+      --bg:#f9f7ff;
+      --fg:#12041c;
+      --muted:#4a2f63;
+      --panel: rgba(176,0,255,.08);
+      --panelBorder: rgba(176,0,255,.25);
+      --tileEmpty:#ffffff;
+      --tileBorder:#e9d8ff;
+      --shadow: 0 8px 26px rgba(176,0,255,.18);
+       background:#f1cff8;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0; color:var(--fg);
+      font-family:'Onest', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial;
+      min-height:100svh; display:flex; align-items:center; justify-content:center;
+      background:#0b0311;
+      overflow-x:hidden;
+    }
+    /* Animated background layers */
+    .bg{
+      position:fixed; inset:-10% -10% -10% -10%; z-index:-1; overflow:hidden;
+      background: radial-gradient(1100px 600px at -10% -10%, rgba(240,153,255,.28) 0%, transparent 60%),
+                  radial-gradient(900px 600px at 110% 0%, rgba(176,0,255,.28) 0%, transparent 60%),
+                  radial-gradient(800px 700px at 50% 120%, rgba(207,51,255,.20) 0%, transparent 60%);
+      animation: hue 14s ease-in-out infinite;
+    }
+    .orb{position:absolute; border-radius:50%; filter: blur(60px); opacity:.6; mix-blend-mode: screen;}
+    .orb.one{width:40vmax; height:40vmax; background:#ae00ff8a; left:-10%; top:-10%; animation: float1 18s ease-in-out infinite;}
+    .orb.two{width:35vmax; height:35vmax; background:#cf33ff88; right:-8%; top:-6%; animation: float2 16s ease-in-out infinite;}
+    .orb.three{width:30vmax; height:30vmax; background:#ff3aff79; left:15%; bottom:-12%; animation: float3 20s ease-in-out infinite;}
+    @keyframes float1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(4%,6%) scale(1.08)}}
+    @keyframes float2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-4%,8%) scale(0.95)}}
+    @keyframes float3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(2%,-6%) scale(1.06)}}
+    @keyframes hue{0%,100%{filter:saturate(1)}50%{filter:saturate(1.2)}}
+
+    .app{ width:min(800px, 100vw); padding:22px 14px 30px; }
+    .brand{ display:flex; align-items:center; gap:10px; justify-content:center; margin-bottom:10px}
+    .brand img{ height:46px; width:auto; filter: drop-shadow(0 8px 20px rgba(176,0,255,.45));}
+    .brand-title{ font-weight:800; letter-spacing:.5px }
+
+    /* theme toggle */
+    .theme-toggle{
+      position:fixed; top:10px; right:12px; display:flex; align-items:center; gap:6px; z-index:10;
+      background: var(--panel); border:1px solid var(--panelBorder); padding:8px 12px; border-radius:999px;
+      backdrop-filter: blur(8px); box-shadow: var(--shadow);
+      cursor:pointer; user-select:none; font-weight:700; color:var(--fg);
+    }
+    .theme-toggle input{appearance:none; width:36px; height:22px; background:rgba(176,0,255,.35); border-radius:999px; position:relative; outline:none; cursor:pointer}
+    .theme-toggle input::after{content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:transform .2s ease}
+    [data-theme="light"] .theme-toggle input{background:#d9c2ff}
+    [data-theme="light"] .theme-toggle input::after{transform: translateX(14px)}
+
+    h1,h2,h3{margin:0 0 8px}
+    .card{
+      background: linear-gradient(135deg, var(--panel), rgba(255,255,255,.03));
+      border: 1px solid var(--panelBorder);
+      border-radius: 18px;
+      padding: 18px;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+    }
+    .center{text-align:center}
+    .stack{display:flex; flex-direction:column; gap:12px}
+    .row{display:flex; gap:12px}
+    .row.wrap{flex-wrap:wrap}
+    .grow{flex:1}
+    label{font-size:.95rem; color:var(--muted)}
+    input[type="text"], select{
+      width:100%;
+      background:var(--tileEmpty);
+      border:1px solid var(--panelBorder);
+      border-radius:14px;
+      padding:14px;
+      color:var(--fg);
+      font-size:1.05rem;
+      outline:none;
+    }
+    input::placeholder{color:#d8b7ff}
+    [data-theme="light"] input::placeholder{color:#8d5fb9}
+
+    .btn{
+      appearance:none; border:none;
+      background: linear-gradient(135deg, var(--violet), var(--violet-2));
+      color:#fff; font-weight:800; letter-spacing:.5px;
+      padding:16px 18px; border-radius:14px; font-size:1.05rem;
+      box-shadow: 0 10px 24px rgba(176,0,255,.35), inset 0 0 0 1px rgba(255,255,255,.15);
+    }
+    .btn:disabled{opacity:.4}
+    .btn.secondary{
+      background: linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      color:var(--fg); border:1px solid var(--panelBorder);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+    }
+    .btn.ghost{
+      background:transparent; color:var(--fg); border:1px dashed var(--panelBorder);
+      box-shadow:none;
+    }
+    .screen{display:none; opacity:0; transform: translateY(6px); transition: opacity .25s ease, transform .25s ease}
+    .screen.active{display:block; opacity:1; transform:translateY(0)}
+    /* For smoother transition on leave */
+    .screen.leaving{opacity:0; transform:translateY(8px)}
+
+    .columns{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .headerName{
+      font-size:1.6rem; font-weight:800; text-align:center; margin:4px 0 10px; letter-spacing:.4px;
+    }
+    .slots{ display:grid; grid-template-rows: repeat(5, 1fr); gap:14px; padding:4px 0 6px; perspective: 800px; }
+    .slot{
+      position:relative;
+      width:100%; aspect-ratio:1.6/1; display:flex; align-items:center; justify-content:center;
+      border-radius:16px; border:1px solid var(--tileBorder); background:var(--tileEmpty);
+      color:#f4eaff; font-weight:900; font-size:2rem; user-select:none; -webkit-tap-highlight-color:transparent;
+      transition:transform .5s ease, background .15s ease, color .15s ease, border-color .15s ease;
+      box-shadow: inset 0 -6px 12px rgba(0,0,0,.25);
+      transform-style: preserve-3d;
+    }
+    [data-theme="light"] .slot{color:#2b0d45}
+    .slot.flip{ transform: rotateY(180deg); }
+    .slot::after{
+      content: attr(data-val);
+      position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+      backface-visibility:hidden; border-radius:inherit;
+    }
+    .slot::before{
+      content: "—";
+      position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+      backface-visibility:hidden; transform: rotateY(180deg); border-radius:inherit;
+      color:#bfa5e6;
+    }
+    .slot.showVal::after{ transform: rotateY(0deg); }
+    .slot.showVal::before{ transform: rotateY(180deg); }
+
+    /* Color coding by value */
+    .val-1,.val-2,.val-3,.val-4,.val-5{ background:#fff; color:#000; border-color:#d0d0d0;}
+    .val-6,.val-7{ background:#fff; color:#ff2d55; border-color:#ffc7d1;}
+    .val-8,.val-9{ background:var(--gold); color:#ff2d55; border-color:#d9a000;}
+    .val-10{ background:var(--violet); color:#fff; border-color:#f1d4ff; box-shadow:0 8px 24px rgba(176,0,255,.45), inset 0 -6px 12px rgba(0,0,0,.25);}
+
+    .footerBar{ margin-top:18px; display:flex; gap:10px; }
+    .footerBar .btn{flex:1}
+    .hint{ text-align:center; color:var(--muted); font-size:.95rem; }
+
+    /* Modal sheets */
+    .modal{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:100; }
+    .modal.open{display:flex}
+    .sheet{
+      width:min(820px, 100vw);
+      background: linear-gradient(135deg, var(--panel), rgba(255,255,255,.04));
+      border: 1px solid var(--panelBorder);
+      border-radius:18px;
+      padding:16px 16px 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      animation: pop .15s ease;
+      color:var(--fg);
+    }
+    @keyframes pop{from{transform:scale(.98); opacity:.9} to{transform:scale(1); opacity:1}}
+    .numgrid{ display:grid; grid-template-columns: repeat(5, 1fr); gap:10px; margin-top:10px; }
+    .numbtn{ padding:14px 0; font-size:1.2rem; font-weight:900; border-radius:12px; border:1px solid var(--panelBorder); background:var(--tileEmpty); color:var(--fg); }
+    .numbtn:active{transform:scale(.98)}
+    .pill{ display:inline-block; padding:8px 12px; border:1px solid var(--panelBorder); border-radius:999px; font-size:.9rem; color:var(--fg); background:var(--tileEmpty); }
+
+    table{width:100%; border-collapse:separate; border-spacing:0 8px; color:var(--fg)}
+    th,td{padding:10px 12px; text-align:center}
+    tbody tr{background: var(--tileEmpty); border:1px solid var(--panelBorder)}
+    tbody tr td:first-child{border-radius:12px 0 0 12px}
+    tbody tr td:last-child{border-radius:0 12px 12px 0}
+    .spacer{height:10px}
+    .result-badge{ font-weight:900; padding:6px 10px; border-radius:10px; background:var(--tileEmpty); border:1px solid var(--panelBorder); color:var(--fg) }
+    .list{display:flex; flex-direction:column; gap:12px}
+    .item{display:flex; align-items:center; gap:12px; justify-content:space-between; padding:12px; border-radius:14px; background:linear-gradient(135deg, var(--panel), rgba(255,255,255,.03)); border:1px solid var(--panelBorder)}
+    .item .left{display:flex; align-items:center; gap:10px}
+    .tag{font-weight:800; font-size:.8rem; border:1px solid var(--panelBorder); color:var(--fg); padding:6px 8px; border-radius:999px; background:var(--tileEmpty)}
+    .empty{color:var(--muted); text-align:center; padding:16px}
+  </style>
+</head>
+<body>
+  <!-- Animated BG -->
+  <div class="bg">
+    <div class="orb one"></div>
+    <div class="orb two"></div>
+    <div class="orb three"></div>
+  </div>
+
+  <!-- Theme toggle -->
+  <label class="theme-toggle" id="themeToggle">
+    <span>☾</span>
+    <input type="checkbox" id="themeCheckbox"/>
+    <span>☀</span>
+  </label>
+
+  <div class="app">
+    <div class="brand">
+      <img src="https://i.ibb.co/39jrDwWq/Logo-Nuevo-Fuego-PNG.png" alt="Logo" />
+      <div class="brand-title">Planilla de Votación</div>
+    </div>
+
+    <!-- Screen: Start -->
+    <section id="screen-start" class="screen active">
+      <div class="card stack">
+        <p class="hint">Ingresá datos y elegí qué hacer.</p>
+        <div class="row">
+          <div class="grow">
+            <label for="jury">Jurado</label>
+            <input id="jury" type="text" placeholder="Tu nombre (obligatorio)" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="grow">
+            <label for="nameA">MC 1</label>
+            <input id="nameA" type="text" placeholder="Nombre MC 1" autocomplete="name" />
+          </div>
+          <div class="grow">
+            <label for="nameB">MC 2</label>
+            <input id="nameB" type="text" placeholder="Nombre MC 2" autocomplete="name" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="grow">
+            <label for="jornada">Jornada</label>
+            <select id="jornada">
+              <option value="1">Jornada 1</option>
+              <option value="2">Jornada 2</option>
+              <option value="3">Jornada 3</option>
+              <option value="4">Jornada 4</option>
+              <option value="5">Jornada 5</option>
+              <option value="6">Jornada 6</option>
+              <option value="7">Jornada 7</option>
+              <option value="8">Jornada 8</option>
+              <option value="9">Jornada 9</option>
+              <option value="Exhibición">Exhibición</option>
+            </select>
+          </div>
+        </div>
+        <div class="row wrap">
+          <button id="startBtn" class="btn grow">VOTAR</button>
+          <button id="resumeBtn" class="btn secondary grow" style="display:none">CONTINUAR VOTACIÓN</button>
+        </div>
+        <button id="resultsBtn" class="btn ghost">Ver resultados guardados</button>
+      </div>
+    </section>
+
+    <!-- Screen: Voting -->
+    <section id="screen-vote" class="screen">
+      <div class="card">
+        <div class="columns">
+          <div>
+            <div id="labelA" class="headerName">MC 1</div>
+            <div id="slotsA" class="slots"></div>
+          </div>
+          <div>
+            <div id="labelB" class="headerName">MC 2</div>
+            <div id="slotsB" class="slots"></div>
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <p class="hint">Rondas: 1) Incremental Mode · 2) Random Mode · 3) Minutos Ida · 4) Minutos Vuelta · 5) 4×4</p>
+        <div class="footerBar">
+          <button id="backBtn" class="btn secondary">Volver</button>
+          <button id="clearBtn" class="btn secondary">Borrar</button>
+          <button id="nextBtn" class="btn" disabled>SIGUIENTE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: Results (current) -->
+    <section id="screen-result" class="screen">
+      <div class="card stack">
+        <h2 class="center">Resultado</h2>
+        <div class="center" id="meta" style="color:var(--muted)"></div>
+        <div class="row">
+          <div class="grow card">
+            <div class="headerName" id="rNameA">MC 1</div>
+            <div class="center">Total</div>
+            <h1 class="center" id="rTotalA" style="margin:6px 0 2px">0</h1>
+            <div class="center">Promedio <span id="rAvgA"></span></div>
+          </div>
+          <div class="grow card">
+            <div class="headerName" id="rNameB">MC 2</div>
+            <div class="center">Total</div>
+            <h1 class="center" id="rTotalB" style="margin:6px 0 2px">0</h1>
+            <div class="center">Promedio <span id="rAvgB"></span></div>
+          </div>
+        </div>
+
+        <div class="center">
+          <span id="badge" class="result-badge">Resultado</span>
+          <div id="diffText" style="margin-top:8px;"></div>
+          <div id="pointsText" style="margin-top:4px;"></div>
+          <div id="tieChooser" style="display:none; margin-top:10px;">
+            <div class="hint" style="margin-bottom:8px">Réplica requerida. Elegí quién ganó la <b>réplica</b>:</div>
+            <div class="row wrap">
+              <button id="tieA" class="btn grow"></button>
+              <button id="tieB" class="btn grow"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th>Ronda</th>
+                <th id="tHeadA">MC 1</th>
+                <th id="tHeadB">MC 2</th>
+              </tr>
+            </thead>
+            <tbody id="roundRows"></tbody>
+          </table>
+        </div>
+
+        <div class="footerBar">
+          <button id="exportBtn" class="btn secondary">Exportar PNG</button>
+          <button id="saveResultBtn" class="btn">Guardar en resultados</button>
+          <button id="toHomeBtn" class="btn secondary">Inicio</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen: History / Saved results -->
+    <section id="screen-history" class="screen">
+      <div class="card stack">
+        <h2>Resultados guardados</h2>
+        <div class="list" id="historyList"></div>
+        <div class="row">
+          <button id="backHomeBtn" class="btn secondary grow">Volver</button>
+          <button id="clearHistoryBtn" class="btn ghost grow">Borrar historial</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Picker Modal -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="row" style="justify-content:space-between; align-items:center">
+        <div class="pill">Elegí una puntuación (1–10)</div>
+        <button id="clearSlotBtn" class="pill" type="button">Vaciar</button>
+      </div>
+      <div class="numgrid" id="numgrid"></div>
+    </div>
+  </div>
+
+  <!-- Exit Modal -->
+  <div id="exitModal" class="modal" role="dialog" aria-modal="true">
+    <div class="sheet stack">
+      <h3>¿Salir de la planilla?</h3>
+      <p class="hint">Podés guardar para continuar después o descartar.</p>
+      <div class="row wrap">
+        <button id="exitSave" class="btn grow">Guardar y salir</button>
+        <button id="exitDiscard" class="btn secondary grow">Descartar y salir</button>
+      </div>
+      <button id="exitCancel" class="btn ghost">Cancelar</button>
+    </div>
+  </div>
+
+  <script>
+    const S = (sel) => document.querySelector(sel);
+    const SA = (sel) => document.querySelectorAll(sel);
+    const rounds = ['Incremental Mode','Random Mode','Minutos Ida','Minutos Vuelta','4x4'];
+    const storage = {
+      getDraft(){ try{return JSON.parse(localStorage.getItem('pv_draft')||'null')}catch(e){return null} },
+      setDraft(obj){ localStorage.setItem('pv_draft', JSON.stringify(obj)); },
+      clearDraft(){ localStorage.removeItem('pv_draft'); },
+      getResults(){ try{return JSON.parse(localStorage.getItem('pv_results')||'[]')}catch(e){return []} },
+      addResult(r){ const arr = storage.getResults(); arr.unshift(r); localStorage.setItem('pv_results', JSON.stringify(arr)); },
+      clearResults(){ localStorage.removeItem('pv_results'); },
+      getTheme(){ return localStorage.getItem('pv_theme')||'dark'; },
+      setTheme(t){ localStorage.setItem('pv_theme', t); }
+    };
+
+    // theme toggle
+    const themeCheckbox = S('#themeCheckbox');
+    function applyTheme(t){
+      document.body.setAttribute('data-theme', t==='light' ? 'light' : 'dark');
+      themeCheckbox.checked = t==='light';
+    }
+    applyTheme(storage.getTheme());
+    S('#themeToggle').addEventListener('click', (e)=>{
+      if(e.target.id==='themeCheckbox') return; // avoid double toggle
+      themeCheckbox.checked = !themeCheckbox.checked;
+      const t = themeCheckbox.checked ? 'light' : 'dark';
+      applyTheme(t); storage.setTheme(t);
+    });
+    themeCheckbox.addEventListener('change', ()=>{
+      const t = themeCheckbox.checked ? 'light' : 'dark';
+      applyTheme(t); storage.setTheme(t);
+    });
+
+    // screens with transitions
+    const startScreen  = S('#screen-start');
+    const voteScreen   = S('#screen-vote');
+    const resultScreen = S('#screen-result');
+    const historyScreen= S('#screen-history');
+
+    function showScreen(which){
+      const screens=[startScreen, voteScreen, resultScreen, historyScreen];
+      const current = screens.find(sc=>sc.classList.contains('active'));
+      if(current && current!==which){
+        current.classList.add('leaving');
+        setTimeout(()=>{ current.classList.remove('active','leaving'); which.classList.add('active'); }, 180);
+      } else {
+        which.classList.add('active');
+      }
+      window.scrollTo({top:0, behavior:'smooth'});
+      if(which===startScreen){ checkDraft(); }
+      if(which===historyScreen){ renderHistory(); }
+    }
+
+    const startBtn = S('#startBtn');
+    const resumeBtn= S('#resumeBtn');
+    const resultsBtn= S('#resultsBtn');
+
+    const juryIn = S('#jury');
+    const jornadaSel = S('#jornada');
+    const nameAIn = S('#nameA'); const nameBIn = S('#nameB');
+    const labelA  = S('#labelA'); const labelB  = S('#labelB');
+    const slotsA  = S('#slotsA'); const slotsB  = S('#slotsB');
+
+    const backBtn = S('#backBtn'); const clearBtn = S('#clearBtn'); const nextBtn = S('#nextBtn');
+
+    const modal = S('#modal'); const numgrid = S('#numgrid'); const clearSlotBtn = S('#clearSlotBtn');
+
+    const rNameA=S('#rNameA'), rNameB=S('#rNameB'), rTotalA=S('#rTotalA'), rTotalB=S('#rTotalB');
+    const rAvgA=S('#rAvgA'), rAvgB=S('#rAvgB'), tHeadA=S('#tHeadA'), tHeadB=S('#tHeadB');
+    const roundRows=S('#roundRows'), badge=S('#badge'), diffText=S('#diffText'), pointsText=S('#pointsText');
+    const saveResultBtn=S('#saveResultBtn'), toHomeBtn=S('#toHomeBtn');
+    const tieChooser=S('#tieChooser'), tieA=S('#tieA'), tieB=S('#tieB'), meta=S('#meta');
+    const exportBtn=S('#exportBtn');
+
+    const historyList=S('#historyList'), backHomeBtn=S('#backHomeBtn'), clearHistoryBtn=S('#clearHistoryBtn');
+
+    // exit modal
+    const exitModal=S('#exitModal'), exitSave=S('#exitSave'), exitDiscard=S('#exitDiscard'), exitCancel=S('#exitCancel');
+    backBtn.addEventListener('click', ()=> exitModal.classList.add('open'));
+    exitCancel.addEventListener('click', ()=> exitModal.classList.remove('open'));
+    exitModal.addEventListener('click', (e)=>{ if(e.target===exitModal) exitModal.classList.remove('open'); });
+    exitSave.addEventListener('click', ()=>{ storage.setDraft({names, votes, metaInfo}); exitModal.classList.remove('open'); showScreen(startScreen); });
+    exitDiscard.addEventListener('click', ()=>{ storage.clearDraft(); exitModal.classList.remove('open'); showScreen(startScreen); });
+
+    // state
+    let names = {A:'MC 1', B:'MC 2'};
+    let metaInfo = {jury:'', jornada:'1'};
+    let votes = {A:[null,null,null,null,null], B:[null,null,null,null,null]};
+    let activeSlot = null;
+
+    const sum = (arr)=>arr.reduce((a,b)=>a+(b||0),0);
+    const avg = (arr)=> (sum(arr)/arr.length)||0;
+
+    function classByVal(v){
+      if(v==null) return '';
+      if(v<=5) return 'val-'+v;
+      if(v<=7) return 'val-'+v;
+      if(v<=9) return 'val-'+v;
+      return 'val-10';
+    }
+
+    function createSlots(){
+      slotsA.innerHTML=''; slotsB.innerHTML='';
+      for(let i=0;i<5;i++){
+        const a=document.createElement('div'); a.className='slot'; a.dataset.val='—'; a.setAttribute('data-side','A'); a.setAttribute('data-index',i);
+        a.addEventListener('click', ()=>openPicker('A', i)); slotsA.appendChild(a);
+        const b=document.createElement('div'); b.className='slot'; b.dataset.val='—'; b.setAttribute('data-side','B'); b.setAttribute('data-index',i);
+        b.addEventListener('click', ()=>openPicker('B', i)); slotsB.appendChild(b);
+      }
+      paintAll();
+    }
+
+    function paintAll(){
+      SA('#slotsA .slot').forEach((el,i)=>{
+        const v=votes.A[i]; el.className='slot'; el.dataset.val = v==null?'—':v;
+        if(v!=null){ el.classList.add('showVal', classByVal(v)); } else { el.classList.remove('showVal'); }
+      });
+      SA('#slotsB .slot').forEach((el,i)=>{
+        const v=votes.B[i]; el.className='slot'; el.dataset.val = v==null?'—':v;
+        if(v!=null){ el.classList.add('showVal', classByVal(v)); } else { el.classList.remove('showVal'); }
+      });
+      const allFilled=[...votes.A, ...votes.B].every(v=>Number.isInteger(v) && v>=1 && v<=10);
+      nextBtn.disabled=!allFilled;
+      storage.setDraft({names, votes, metaInfo});
+    }
+
+    function paintOne(side, index, animate=false){
+      const container = side==='A' ? slotsA : slotsB;
+      const el = container.querySelector(`.slot[data-index="${index}"]`);
+      if(!el) return;
+      const v = votes[side][index];
+      el.className='slot'; el.dataset.val = v==null?'—':v;
+      if(v!=null){ el.classList.add('showVal', classByVal(v)); } else { el.classList.remove('showVal'); }
+      if(animate){ el.classList.add('flip'); setTimeout(()=>el.classList.remove('flip'), 520); }
+      const allFilled=[...votes.A, ...votes.B].every(v=>Number.isInteger(v) && v>=1 && v<=10);
+      nextBtn.disabled=!allFilled;
+      storage.setDraft({names, votes, metaInfo});
+    }
+
+    function openPicker(side, index){ activeSlot={side,index}; modal.classList.add('open'); }
+    function closePicker(){ modal.classList.remove('open'); activeSlot=null; }
+    (function buildNumGrid(){
+      for(let n=1;n<=10;n++){
+        const btn=document.createElement('button'); btn.className='numbtn'; btn.textContent=n;
+        btn.addEventListener('click', ()=>{
+          if(!activeSlot) return;
+          votes[activeSlot.side][activeSlot.index]=n;
+          paintOne(activeSlot.side, activeSlot.index, true);
+          closePicker();
+        });
+        numgrid.appendChild(btn);
+      }
+    })();
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) closePicker(); });
+    clearSlotBtn.addEventListener('click', ()=>{
+      if(!activeSlot) return;
+      votes[activeSlot.side][activeSlot.index]=null;
+      paintOne(activeSlot.side, activeSlot.index, true);
+      closePicker();
+    });
+
+    function checkDraft(){
+      const d=storage.getDraft();
+      resumeBtn.style.display = d ? 'block' : 'none';
+    }
+    startBtn.addEventListener('click', ()=>{
+      const jury=(juryIn.value||'').trim();
+      if(!jury){ alert('Ingresá el nombre del jurado'); return; }
+      const jornada=jornadaSel.value;
+      const A=(nameAIn.value||'MC 1').trim(); const B=(nameBIn.value||'MC 2').trim();
+      names={A,B}; metaInfo={jury, jornada};
+      labelA.textContent=A; labelB.textContent=B;
+      votes={A:[null,null,null,null,null], B:[null,null,null,null,null]};
+      createSlots(); showScreen(voteScreen);
+    });
+    resumeBtn.addEventListener('click', ()=>{
+      const d=storage.getDraft(); if(!d) return;
+      names=d.names; votes=d.votes; metaInfo=d.metaInfo || metaInfo;
+      labelA.textContent=names.A; labelB.textContent=names.B;
+      createSlots(); showScreen(voteScreen);
+    });
+    resultsBtn.addEventListener('click', ()=> showScreen(historyScreen));
+
+    clearBtn.addEventListener('click', ()=>{
+      votes={A:[null,null,null,null,null], B:[null,null,null,null,null]};
+      paintAll();
+    });
+    nextBtn.addEventListener('click', ()=>{ computeAndShowResults(); showScreen(resultScreen); });
+
+    function computeAndShowResults(){
+      const totalA=sum(votes.A), totalB=sum(votes.B);
+      const avA=avg(votes.A), avB=avg(votes.B);
+      rNameA.textContent=names.A; rNameB.textContent=names.B;
+      rTotalA.textContent=totalA; rTotalB.textContent=totalB;
+      rAvgA.textContent=avA.toFixed(2); rAvgB.textContent=avB.toFixed(2);
+      tHeadA.textContent=names.A; tHeadB.textContent=names.B;
+      meta.textContent = `Jurado: ${metaInfo.jury} • Jornada: ${metaInfo.jornada}`;
+      tieChooser.style.display='none';
+      tieA.textContent = `Gana ${names.A}`;
+      tieB.textContent = `Gana ${names.B}`;
+
+      roundRows.innerHTML='';
+      for(let i=0;i<5;i++){
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td>${i+1}. ${rounds[i]}</td><td>${votes.A[i]}</td><td>${votes.B[i]}</td>`;
+        roundRows.appendChild(tr);
+      }
+      const diff=Math.abs(totalA-totalB);
+      if(diff>=3){
+        const winner = totalA>totalB ? 'A' : 'B';
+        badge.textContent=`Gana ${winner==='A'?names.A:names.B}`;
+        diffText.textContent=`Diferencia de ${diff} puntos. Ganador directo.`;
+        pointsText.textContent = `${winner==='A'?'+3  ': '0  '} ${names.A} — ${winner==='B'?'+3  ': '0  '} ${names.B}`;
+        resultScreen.dataset.payload = JSON.stringify({
+          names, votes, totalA, totalB, avA:+avA.toFixed(2), avB:+avB.toFixed(2),
+          outcome:'directo', winner, diff, metaInfo, createdAt: new Date().toISOString()
+        });
+      } else {
+        badge.textContent=`Réplica`;
+        diffText.textContent=`Diferencia de ${diff} punto${diff===1?'':'s'}. Elegí ganador de la réplica.`;
+        pointsText.textContent = ``;
+        tieChooser.style.display='block';
+        resultScreen.dataset.payload = JSON.stringify({
+          names, votes, totalA, totalB, avA:+avA.toFixed(2), avB:+avB.toFixed(2),
+          outcome:'replica-pendiente', winner:null, diff, metaInfo, createdAt: new Date().toISOString()
+        });
+      }
+      storage.clearDraft();
+    }
+
+    function finalizeTie(winnerSide){
+      const payload = JSON.parse(resultScreen.dataset.payload || 'null'); if(!payload) return;
+      payload.winner = winnerSide;
+      payload.outcome = 'replica';
+      const aPts = winnerSide==='A'?2:1;
+      const bPts = winnerSide==='B'?2:1;
+      badge.textContent=`Réplica: gana ${winnerSide==='A'?payload.names.A:payload.names.B}`;
+      pointsText.textContent = `${payload.names.A}: +${aPts} — ${payload.names.B}: +${bPts}`;
+      tieChooser.style.display='none';
+      resultScreen.dataset.payload = JSON.stringify(payload);
+    }
+    tieA.addEventListener('click', ()=>finalizeTie('A'));
+    tieB.addEventListener('click', ()=>finalizeTie('B'));
+
+    saveResultBtn.addEventListener('click', ()=>{
+      const payload = JSON.parse(resultScreen.dataset.payload || 'null');
+      if(!payload) return;
+      if(payload.outcome!=='directo' && payload.winner==null){
+        alert('Elegí el ganador de la réplica antes de guardar.');
+        return;
+      }
+      storage.addResult(payload);
+      showScreen(historyScreen);
+    });
+    toHomeBtn.addEventListener('click', ()=> showScreen(startScreen));
+
+    function renderHistory(){
+      const arr = storage.getResults();
+      historyList.innerHTML='';
+      if(arr.length===0){
+        historyList.innerHTML = `<div class="empty">No hay resultados guardados todavía.</div>`;
+        return;
+      }
+      arr.forEach((r)=>{
+        const d=new Date(r.createdAt);
+        const tag = r.outcome==='directo' ? 'Directo' : 'Réplica';
+        const who = r.winner ? (r.winner==='A'?r.names.A:r.names.B) : '—';
+        const pts = r.outcome==='directo' ? (r.winner==='A'?'+3 / 0': '0 / +3') : (r.winner==='A'?'+2 / +1': '+1 / +2');
+        const div=document.createElement('div'); div.className='item';
+        div.innerHTML=`
+          <div class="left">
+            <span class="tag">${tag}</span>
+            <div>
+              <div><b>${r.names.A}</b> (${r.totalA}) vs <b>${r.names.B}</b> (${r.totalB})</div>
+              <div style="font-size:.85rem; color:var(--muted)">Jurado: ${r.metaInfo?.jury||'-'} • Jornada: ${r.metaInfo?.jornada||'-'}</div>
+              <div style="font-size:.85rem; color:var(--muted)">${d.toLocaleString()}</div>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:.9rem; color:var(--fg)">${pts}</div>
+            <div style="font-size:.85rem; color:var(--muted)">${who!=='—'?'Ganó: '+who:''}</div>
+          </div>`;
+        historyList.appendChild(div);
+      });
+    }
+    backHomeBtn.addEventListener('click', ()=> showScreen(startScreen));
+    clearHistoryBtn.addEventListener('click', ()=>{ if(confirm('¿Borrar todo el historial?')) { storage.clearResults(); renderHistory(); }});
+
+    // EXPORT PNG (draw canvas with logo/text, no external libs)
+    async function exportPNG(){
+      const payload = JSON.parse(resultScreen.dataset.payload || 'null');
+      if(!payload){ alert('No hay resultado para exportar.'); return; }
+      if(payload.outcome!=='directo' && !payload.winner){
+        alert('Elegí el ganador de la réplica antes de exportar.'); return;
+      }
+      const W=1080, H=1350;
+      const pad=48;
+      const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+      const ctx=cv.getContext('2d');
+
+      // background gradient
+      const g=ctx.createLinearGradient(0,0,W,H);
+      g.addColorStop(0,'#1a0826'); g.addColorStop(1,'#300A52');
+      if(document.body.getAttribute('data-theme')==='light'){
+        g.addColorStop(0,'#faf6ff'); g.addColorStop(1,'#e9d8ff');
+      }
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+      // logo
+      try{
+        const img = await new Promise((res,rej)=>{
+          const im=new Image(); im.crossOrigin='anonymous';
+          im.onload=()=>res(im); im.onerror=rej; im.src='https://i.ibb.co/39jrDwWq/Logo-Nuevo-Fuego-PNG.png';
+        });
+        const lw=220, lh=80;
+        ctx.drawImage(img, pad, pad, lw, lh);
+      }catch(e){ /* ignore if CORS blocked */ }
+
+      // title
+      ctx.fillStyle='#ffffff'; ctx.font='800 46px Onest, system-ui'; ctx.textAlign='right';
+      ctx.fillText('Planilla de Votación', W-pad, pad+60);
+
+      // meta
+      ctx.textAlign='left'; ctx.fillStyle='#f1d9ff'; ctx.font='600 30px Onest, system-ui';
+      ctx.fillText(`Jurado: ${payload.metaInfo.jury}`, pad, pad+120);
+      ctx.fillText(`Jornada: ${payload.metaInfo.jornada}`, pad, pad+160);
+
+      // names & totals
+      ctx.font='800 64px Onest, system-ui'; ctx.fillStyle='#ffffff';
+      ctx.fillText(payload.names.A, pad, pad+240);
+      ctx.fillText(payload.names.B, W/2+pad, pad+240);
+
+      ctx.font='800 100px Onest, system-ui';
+      ctx.fillStyle='#b000ff';
+      ctx.fillText(String(payload.totalA), pad, pad+320);
+      ctx.fillText(String(payload.totalB), W/2+pad, pad+320);
+
+      // outcome
+      ctx.font='700 42px Onest, system-ui'; ctx.fillStyle='#ffeaff';
+      const tag = payload.outcome==='directo' ? `Ganador directo: ${payload.winner==='A'?payload.names.A:payload.names.B}`
+        : `Réplica: gana ${payload.winner==='A'?payload.names.A:payload.names.B}`;
+      ctx.fillText(tag, pad, pad+380);
+
+      // table header
+      ctx.font='700 30px Onest, system-ui'; ctx.fillStyle='#ffeaff';
+      ctx.fillText('Ronda', pad, pad+440);
+      ctx.fillText(payload.names.A, pad+180, pad+440);
+      ctx.fillText(payload.names.B, pad+420, pad+440);
+
+      // rows
+      ctx.font='700 30px Onest, system-ui'; ctx.fillStyle='#ffffff';
+      const rowsY=pad+480;
+      rounds.forEach((r, i)=>{
+        const y=rowsY+i*50;
+        ctx.fillText(`${i+1}. ${r}`, pad, y);
+        ctx.fillText(String(payload.votes.A[i]), pad+210, y);
+        ctx.fillText(String(payload.votes.B[i]), pad+450, y);
+      });
+
+      // footer
+      ctx.font='600 26px Onest, system-ui'; ctx.fillStyle='#f1d9ff';
+      ctx.fillText(new Date(payload.createdAt).toLocaleString(), pad, H-pad);
+
+      // download
+      const url=cv.toDataURL('image/png');
+      const a=document.createElement('a'); a.href=url; a.download=`Resultado_${payload.names.A}_vs_${payload.names.B}.png`; a.click();
+    }
+    exportBtn.addEventListener('click', exportPNG);
+
+    (function init(){ createSlots(); checkDraft(); })();
+  </script>
+</body>
+</html>
